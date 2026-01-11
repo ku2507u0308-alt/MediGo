@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MediGo – Smart Prescription</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+    *{box-sizing:border-box;font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif}
+    body{ background:#111; display:flex; justify-content:center; align-items:center; min-height:100vh; margin:0; }
+    .app{ width:393px; height:852px; background:#f5f6f8; border-radius:45px; overflow:hidden; box-shadow:0 0 0 12px #333, 0 20px 60px rgba(0,0,0,.6); position:relative; }
+    .screen{ display:none; padding:22px; height:100%; overflow-y:auto; }
+    .screen.active{display:block}
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .screen.active { animation: fadeIn 0.4s ease; }
+
+    .card{ background:#fff; border-radius:16px; padding:16px; margin-bottom:16px; box-shadow:0 8px 20px rgba(0,0,0,.08); }
+    .btn{ width:100%; padding:14px; border:none; border-radius:12px; font-size:16px; font-weight:bold; cursor:pointer; transition: 0.3s; }
+    .primary{background:#2563eb;color:#fff}
+    .green{background:#10b981;color:#fff}
+    .gray{background:#e5e7eb; color: #333;}
+
+    .input{ width:100%; padding:12px; border-radius:10px; border:1px solid #ccc; margin:6px 0 14px; background: #fff; }
+    .badge{ display:inline-block; padding:4px 10px; background:#dcfce7; color:#166534; border-radius:20px; font-size:12px; font-weight: bold; }
+    .top{ display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px; }
+    .tile{ width:48%; background:#fff; padding:16px; border-radius:14px; text-align:center; margin-bottom:14px; box-shadow:0 6px 16px rgba(0,0,0,.08); cursor: pointer; }
+    .row{ display:flex; justify-content:space-between; flex-wrap:wrap; }
+    .qr-container{ text-align: center; background: #f8fafd; padding: 15px; border-radius: 12px; margin-top: 10px; }
+    .back{ cursor:pointer; color:#2563eb; margin-bottom:10px; display:inline-block; font-weight: bold; }
+    .center{text-align:center}
+    .small{font-size:13px;color:#555}
+    .warning-text { color: #dc2626; font-size: 12px; font-weight: bold; margin-top: -10px; margin-bottom: 10px; display: none; }
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<!-- ROLE -->
+<div class="screen active" id="role">
+    <div class="center" style="margin-top: 40px;">
+        <div style="font-size: 50px; color: #2563eb;"><i class="fas fa-robot"></i></div>
+        <h1>MediGo</h1>
+        <p class="small">Smart prescriptions. Safer care.</p>
+    </div>
+    <div class="card" style="margin-top: 30px;">
+        <h3>DOCTOR</h3>
+        <p class="small">Healthcare Professional</p>
+        <button class="btn primary" onclick="go('docReg')">Register / Login</button>
+    </div>
+    <div class="card">
+        <h3>USER</h3>
+        <p class="small">Patient, Pharmacist, or Caretaker</p>
+        <button class="btn green" onclick="go('userLogin')">Continue</button>
+    </div>
+</div>
+
+<!-- DOCTOR REG -->
+<div class="screen" id="docReg">
+    <span class="back" onclick="go('role')">← Back</span>
+    <h2>Doctor Registration</h2>
+    <input class="input" id="reg-name" placeholder="Full Name">
+    <input class="input" placeholder="Medical Council Reg. No">
+    <input class="input" id="reg-hosp" placeholder="Hospital / Clinic">
+    <input class="input" id="reg-email" placeholder="Work Email">
+    <button class="btn primary" onclick="go('otp')">Verify Email</button>
+</div>
+
+<!-- OTP -->
+<div class="screen" id="otp">
+    <span class="back" onclick="go('docReg')">← Back</span>
+    <div class="center" style="margin-top: 40px;">
+        <h2>Verify OTP</h2>
+        <p class="small">Use demo OTP: 777777</p>
+    </div>
+    <input class="input center" id="otp-input" value="777777">
+    <button class="btn primary" onclick="checkOTP()">Verify OTP</button>
+</div>
+
+<!-- PASSWORD -->
+<div class="screen" id="createPass">
+    <div class="center"><span class="badge">Verified</span><h2>Create Password</h2></div>
+    <input class="input" type="password" placeholder="Create Password">
+    <button class="btn primary" onclick="finalizeDocReg()">Continue</button>
+</div>
+
+<!-- DOCTOR DASH -->
+<div class="screen" id="docDash">
+    <div class="top">
+        <div>
+            <h3 id="dash-doc-name">Welcome, Doctor</h3>
+            <p class="small" id="dash-doc-hosp">Verified</p>
+        </div>
+        <span style="color:red;cursor:pointer" onclick="go('role')">Logout</span>
+    </div>
+    <button class="btn primary" onclick="go('prescInput')">New Prescription</button>
+</div>
+
+<!-- PRESCRIPTION INPUT -->
+<div class="screen" id="prescInput">
+    <span class="back" onclick="go('docDash')">← Back</span>
+    <h2>Patient Details</h2>
+    <input class="input" id="p-age" type="number" placeholder="Age">
+    <input class="input" id="p-symp" placeholder="Symptoms">
+    <input class="input" id="p-med" placeholder="Medicine">
+    <div id="ai-warning" class="warning-text"></div>
+    <button class="btn primary" onclick="validatePrescription()">Validate & Send</button>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="prescription">
+    <div class="center">
+        <span class="badge" id="res-alignment"></span>
+        <h2>Prescription Generated</h2>
+    </div>
+    <div class="card small">
+        <b>Doctor:</b> <span id="res-doc"></span><br>
+        <b>Age:</b> <span id="res-age"></span><br>
+        <b>Medicine:</b> <span id="res-med"></span>
+    </div>
+    <div class="qr-container">
+        <img id="res-qr" style="width:150px">
+    </div>
+    <button class="btn primary" onclick="go('docDash')">Done</button>
+</div>
+
+<!-- USER -->
+<div class="screen" id="userLogin">
+    <span class="back" onclick="go('role')">← Back</span>
+    <input class="input" id="u-name" placeholder="Full Name">
+    <button class="btn green" onclick="loginUser()">Login</button>
+</div>
+
+<div class="screen" id="userDash">
+    <h3 id="u-welcome"></h3>
+</div>
+
+</div>
+
+<script>
+function go(id){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+function checkOTP(){
+    if(document.getElementById("otp-input").value==="777777") go("createPass");
+    else alert("Invalid OTP");
+}
+
+function finalizeDocReg(){
+    document.getElementById("dash-doc-name").innerText =
+        "Welcome, " + document.getElementById("reg-name").value;
+    document.getElementById("dash-doc-hosp").innerText =
+        document.getElementById("reg-hosp").value;
+    go("docDash");
+}
+
+function loginUser(){
+    document.getElementById("u-welcome").innerText =
+        "Welcome, " + document.getElementById("u-name").value;
+    go("userDash");
+}
+
+async function validatePrescription(){
+    const symptoms = p_symp.value.trim();
+    const medicine = p_med.value.trim();
+    const age = p_age.value;
+    const warn = document.getElementById("ai-warning");
+
+    warn.style.display="none";
+
+    try{
+        const res = await fetch("http://127.0.0.1:8095/api/ai-validate",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({
+                symptoms:symptoms,
+                medicine:medicine,
+                patient_age:parseInt(age)
+            })
+        });
+
+        const data = await res.json();
+
+        if(!data.valid){
+            warn.innerText = "⚠ " + data.reason;
+            warn.style.display="block";
+            return;
+        }
+
+        res_doc.innerText = reg_name.value;
+        res_age.innerText = age;
+        res_med.innerText = medicine;
+        res_alignment.innerText = "Safety Alignment: " + data.safety_score + "%";
+        res_qr.src =
+            "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MediGo-"+medicine;
+
+        go("prescription");
+
+    }catch{
+        alert("Backend not running on port 8095");
+    }
+}
+</script>
+</body>
+</html>
